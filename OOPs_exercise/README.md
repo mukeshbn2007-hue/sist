@@ -1,6 +1,6 @@
 # OOPs Exercise: Object-Oriented Programming in Java
 
-A small bank that shows the four pillars of OOP in plain Java (no Maven or database needed, JDK 8 or newer).
+A small bank that shows the four pillars of OOP in plain Java (a Maven project: JDK 8 or newer, no database needed).
 
 | Concept | Where |
 |---|---|
@@ -10,30 +10,35 @@ A small bank that shows the four pillars of OOP in plain Java (no Maven or datab
 | **Polymorphism** | overriding (`calculateMonthlyInterest`, `minimumBalance`, `transferPolicy`), overloading (`deposit(amount)` / `deposit(amount, note)`), and `Bank` working on `Account` references |
 | **Also used** | composition (`Bank` has accounts), static counter, `final` fields, constructor chaining, custom checked exception, generic method, `equals` / `hashCode` / `toString` |
 
-## Run
+## Run (Maven)
 
 ```bash
 cd OOPs_exercise
-mkdir -p out
-javac -d out $(find src -name '*.java')      # on Windows PowerShell: javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
-java -cp out com.time.oops.Main
+mvn test                                   # 7 unit tests
+mvn package                                # builds target/oops-exercise-1.0.0.jar
+java -jar target/oops-exercise-1.0.0.jar   # prints the walkthrough below
 ```
 
-`out/` is ignored by Git (see the root `.gitignore`).
+Without Maven you can still compile by hand: `javac -d out $(find src/main/java -name '*.java')` then `java -cp out com.time.oops.Main`.
+`target/` and `out/` are ignored by Git (see the root `.gitignore`).
 
 ## Files
 
 ```
 OOPs_exercise/
+├── pom.xml
 ├── README.md
-└── src/com/time/oops/
-    ├── Main.java                         runs the walkthrough
-    ├── Bank.java                         composition + polymorphism
-    ├── Account.java                      abstract parent
-    ├── SavingsAccount.java               subclass: interest, minimum balance 500
-    ├── CurrentAccount.java               subclass: no interest, overdraft
-    ├── Transferable.java                 interface
-    └── InsufficientFundsException.java   checked exception
+└── src
+    ├── main/java/com/time/oops/
+    │   ├── Main.java                         runs the walkthrough
+    │   ├── Bank.java                         composition + polymorphism
+    │   ├── Account.java                      abstract parent
+    │   ├── SavingsAccount.java               subclass: interest, minimum balance 500
+    │   ├── CurrentAccount.java               subclass: no interest, overdraft
+    │   ├── Transferable.java                 interface
+    │   └── InsufficientFundsException.java   checked exception
+    └── test/java/com/time/oops/
+        └── AccountTest.java                  JUnit 5 tests
 ```
 
 ## Expected output

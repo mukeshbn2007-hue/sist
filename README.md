@@ -8,7 +8,7 @@ root of the repository and keeps `target/`, `out/`, `.idea/` and `.vscode/` out 
 | [`User_management/`](User_management) | Exercise 01: User Management REST API (with `User-Management-Guide.html`) | Spring Boot 2.7, MongoDB | `mvn spring-boot:run` (port 8080) |
 | [`Employee_management/`](Employee_management) | Employee Management REST API | Spring Boot 2.7, MongoDB | `mvn spring-boot:run` (port 8081) |
 | [`Approval_workflow/`](Approval_workflow) | Exercise 03: Approval Workflow REST API | Spring Boot 2.7, MongoDB | `mvn spring-boot:run` (port 8082) |
-| [`OOPs_exercise/`](OOPs_exercise) | OOPs: encapsulation, inheritance, polymorphism, abstraction | plain Java | see its README |
+| [`OOPs_exercise/`](OOPs_exercise) | OOPs: encapsulation, inheritance, polymorphism, abstraction | Java 8+, Maven | `mvn test`, `mvn package` |
 | [`stage-02-mongodb-crud-aggregation-indexing/`](stage-02-mongodb-crud-aggregation-indexing) | Stage 2 MongoDB lab and practice answers | MongoDB | see its README |
 | [`1 Material/`](1%20Material) | Course handouts (Java, MongoDB, Git/GitHub) | PDF | |
 
