@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JWT in the Approval Workflow API</title>
+<meta name="claude:search" content="An interactive explainer of what a JSON Web Token (JWT) is and how it is used for login in a Spring Boot Approval Workflow REST API. Build and tamper with a signed token, then follow the request flow, the 401 and 403 cases and the code. Looks like a technical tutorial page.">
+<style>
+:root{
+  /* layout: one reading column, a live token lab, then the request flow and code */
+  --bg:#f6f7f4; --surface:#ffffff; --ink:#1b2320; --muted:#5b6761; --line:#d9dfda;
+  --accent:#0b6e5c; --accent-ink:#ffffff; --hdr:#b4361f; --pay:#7a4fb0; --sig:#0b6e5c;
+  --good:#1f7a3a; --bad:#b4361f; --code:#eef1ee;
+  --display:"Fraunces","Georgia",serif; --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121816; --surface:#1a2320; --ink:#e7eee9; --muted:#9babA3; --line:#2c3a35;
+  --accent:#4cc3a8; --accent-ink:#06201a; --hdr:#ff8a73; --pay:#c3a2f0; --sig:#4cc3a8;
+  --good:#6fd08a; --bad:#ff8a73; --code:#0f1513; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#121816; --surface:#1a2320; --ink:#e7eee9; --muted:#9babA3; --line:#2c3a35;
+  --accent:#4cc3a8; --accent-ink:#06201a; --hdr:#ff8a73; --pay:#c3a2f0; --sig:#4cc3a8;
+  --good:#6fd08a; --bad:#ff8a73; --code:#0f1513; color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+</head>
+<body>
+<style>
+.wrap{max-width:880px;margin:0 auto;padding:40px 20px 80px;display:flex;flex-direction:column;gap:44px}
+h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,5vw,3rem)} h2{font-size:1.6rem}
+h3{margin:0 0 4px;font-size:1.02rem}
+p{margin:0;max-width:68ch} .lede{font-size:1.15rem;color:var(--muted)}
+.tag{font:500 .78rem var(--mono);color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+code,.mono{font-family:var(--mono);font-size:.88em}
+p code,li code{background:var(--code);padding:1px 5px;border-radius:4px}
+section{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+</style>
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="tag">Spring Boot 2.7 · Approval Workflow API</span>
+  <h1>What a JWT is, and how this API uses it</h1>
+  <p class="lede">A JSON Web Token is a small signed note the server hands you at login. You show it on every later request, and the server checks the signature instead of remembering you.</p>
+</header>
+
+<style>
+.tok{font:500 .95rem/1.7 var(--mono);word-break:break-all;background:var(--code);border-radius:8px;padding:14px}
+.h{color:var(--hdr)}.p{color:var(--pay)}.s{color:var(--sig)}.dot{color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.box{background:var(--code);border-radius:8px;padding:12px;min-width:0}
+.box b{display:block;font-size:.8rem;margin-bottom:6px}
+.box pre{margin:0;white-space:pre-wrap;word-break:break-word;font:.85rem/1.5 var(--mono)}
+label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;font-weight:600}
+input,select,textarea{font:inherit;font-weight:400;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
+textarea{font-family:var(--mono);font-size:.85rem;min-height:130px;resize:vertical}
+button{font:600 .9rem var(--body);padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.alt{background:transparent;color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.verdict{font-weight:600;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+.ok{color:var(--good)}.no{color:var(--bad)}
+</style>
+<section id="anatomy">
+  <span class="tag">1 · The idea</span>
+  <h2>Three parts, joined by dots</h2>
+  <p>The token below is a real HS256 token built in your browser. It has the same shape the API's <code>JwtService</code> produces. Each colour is one part.</p>
+  <div class="tok" id="token" aria-live="polite"></div>
+  <div class="cols">
+    <div class="box"><b class="h">Header</b><pre id="hdrJson"></pre><p style="font-size:.85rem;color:var(--muted);margin-top:8px">Says how it is signed: HMAC with SHA-256.</p></div>
+    <div class="box"><b class="p">Payload (claims)</b><pre id="payJson"></pre><p style="font-size:.85rem;color:var(--muted);margin-top:8px">Facts about the user. Anyone can read them.</p></div>
+    <div class="box"><b class="s">Signature</b><pre id="sigTxt"></pre><p style="font-size:.85rem;color:var(--muted);margin-top:8px">Proves the first two parts were not changed.</p></div>
+  </div>
+  <p>A token with a signature is called a <strong>JWS</strong> (JSON Web Signature). The payload is only Base64 encoded, not encrypted, so never put a password or any secret in it.</p>
+</section>
+
+<section id="lab">
+  <span class="tag">2 · Try it</span>
+  <h2>Edit the token and see the server's verdict</h2>
+  <p>The server holds one secret key. It signs tokens with it and later recomputes the signature to compare. Change the payload without the key and the comparison fails.</p>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <div class="row">
+      <label for="secret">Server secret (needs 32+ characters)<input id="secret" size="44" value="development-only-secret-change-me-0123456789"></label>
+      <label for="role">Role<select id="role"><option>USER</option><option>REVIEWER</option><option>ADMIN</option></select></label>
+      <label for="mins">Valid for (minutes)<input id="mins" type="number" min="1" max="1440" value="60" style="width:110px"></label>
+      <button id="issue" type="button">Issue token</button>
+    </div>
+    <label for="edit">Token the client sends (edit any character)<textarea id="edit" spellcheck="false"></textarea></label>
+    <div class="row">
+      <button id="verify" type="button">Verify like the server</button>
+      <button id="tamper" type="button" class="alt">Make me an ADMIN (tamper)</button>
+      <button id="age" type="button" class="alt">Fast-forward 2 hours</button>
+    </div>
+    <div id="verdict" class="verdict" role="status">Issue a token, then verify it.</div>
+  </div>
+</section>
+
+<style>
+.flow{display:flex;flex-direction:column;gap:0;counter-reset:s;list-style:none;padding:0;max-width:none}
+.flow li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.flow li::before{counter-increment:s;content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:600 .9rem var(--mono)}
+.flow p{max-width:none}
+.st{display:inline-block;font:600 .8rem var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scroll{overflow-x:auto}
+pre.code{margin:0;background:var(--code);border-radius:8px;padding:14px;overflow-x:auto;font:.84rem/1.55 var(--mono)}
+</style>
+<section id="flow">
+  <span class="tag">3 · In the API</span>
+  <h2>What happens on each request</h2>
+  <ol class="flow">
+    <li><div><h3>Log in</h3><p><code>POST /api/auth/login</code> with an e-mail and password. <code>AuthService</code> loads the user, compares the password with its stored BCrypt hash, and asks <code>JwtService</code> to sign a token whose subject is the user id. This is the only public endpoint.</p></div></li>
+    <li><div><h3>Keep the token</h3><p>The response holds <code>accessToken</code>, <code>tokenType: "Bearer"</code> and <code>expiresInSeconds</code> (3600). The server stores nothing: there is no session and no cookie.</p></div></li>
+    <li><div><h3>Send it every time</h3><p>The client adds <code>Authorization: Bearer &lt;token&gt;</code> to each call, for example <code>POST /api/requests/REQ-2026-000001/submit</code>.</p></div></li>
+    <li><div><h3>The filter checks it</h3><p><code>JwtAuthenticationFilter</code> runs before the controller. It verifies the signature, the issuer and the expiry, then <em>reloads the user from MongoDB</em>, so a deactivated account stops working at once, not when the token expires.</p></div></li>
+    <li><div><h3>The controller gets the user</h3><p>The user object is placed in the security context and arrives in controllers as <code>@AuthenticationPrincipal User actor</code>. The workflow rules (owner only, reviewer only, admin only) then run on that user. The client can no longer claim to be someone else with a header.</p></div></li>
+  </ol>
+  <div class="card scroll">
+    <h3>Which status means what</h3>
+    <table>
+      <thead><tr><th>Status</th><th>When</th><th>Message</th></tr></thead>
+      <tbody>
+        <tr><td><span class="st">200</span></td><td>Valid token, rule allows it</td><td>The normal response</td></tr>
+        <tr><td><span class="st">401</span></td><td>No token, bad signature, wrong issuer, expired, or the user is deactivated</td><td>"Invalid token" or "Token expired, please log in again"</td></tr>
+        <tr><td><span class="st">401</span></td><td>Wrong password or unknown e-mail at login</td><td>"Invalid email or password" (same text for both, so e-mails cannot be guessed)</td></tr>
+        <tr><td><span class="st">403</span></td><td>Logged in, but the role or ownership does not allow it, or a deactivated account tries to log in</td><td>"You are not allowed to do this"</td></tr>
+        <tr><td><span class="st">409</span></td><td>Workflow rule, for example a second active request</td><td>Rule message</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="code">
+  <span class="tag">4 · The code</span>
+  <h2>The three pieces that matter</h2>
+  <div class="card"><h3>Signing (JwtService)</h3>
+<pre class="code">Jwts.builder()
+    .setSubject(user.getId())
+    .setIssuer(issuer)
+    .claim("role", user.getRole().name())
+    .claim("name", user.getName())
+    .setIssuedAt(Date.from(now))
+    .setExpiration(Date.from(now.plus(Duration.ofMinutes(expirationMinutes))))
+    .signWith(key, SignatureAlgorithm.HS256)
+    .compact();</pre></div>
+  <div class="card"><h3>Verifying (JwtService)</h3>
+<pre class="code">Jwts.parserBuilder()
+    .setSigningKey(key)
+    .requireIssuer(issuer)
+    .build()
+    .parseClaimsJws(token)   // only signed tokens: "alg: none" is rejected
+    .getBody();</pre></div>
+  <div class="card"><h3>The rules (SecurityConfig)</h3>
+<pre class="code">http.csrf().disable()
+    .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and()
+    .authorizeRequests()
+        .antMatchers("/api/auth/**").permitAll()
+        .anyRequest().authenticated().and()
+    .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);</pre></div>
+</section>
+
+<section id="care">
+  <span class="tag">5 · Limits</span>
+  <h2>What this version does not do</h2>
+  <div class="grid3">
+    <div class="card"><h3>Demo password</h3><p>Every seeded user has <code>Welcome@123</code>. Fine for learning, not for real use.</p></div>
+    <div class="card"><h3>Secret key</h3><p>Set <code>JWT_SECRET</code> in any real environment. The default in the properties file is public.</p></div>
+    <div class="card"><h3>No logout or refresh</h3><p>A token works until it expires. Refresh tokens, revocation, password reset and login rate limiting are not included.</p></div>
+  </div>
+  <p>Checked by 41 automated tests that use mocked repositories. Nothing was run against a real MongoDB server.</p>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var enc=new TextEncoder(), dec=new TextDecoder();
+  var NOW=Date.parse('2026-12-11T05:00:00Z')/1000, offset=0;
+  var $=function(id){return document.getElementById(id)};
+  function b64u(bytes){var s='';bytes.forEach(function(b){s+=String.fromCharCode(b)});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function b64uStr(str){return b64u(Array.from(enc.encode(str)))}
+  function fromB64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var bin=atob(s);return dec.decode(Uint8Array.from(bin,function(c){return c.charCodeAt(0)}))}
+  function hmac(secret,data){
+    return crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+      .then(function(k){return crypto.subtle.sign('HMAC',k,enc.encode(data))})
+      .then(function(sig){return b64u(Array.from(new Uint8Array(sig)))});
+  }
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  function paint(tok){
+    var p=tok.split('.');
+    $('token').innerHTML='<span class="h">'+esc(p[0]||'')+'</span><span class="dot">.</span><span class="p">'+esc(p[1]||'')+'</span><span class="dot">.</span><span class="s">'+esc(p[2]||'')+'</span>';
+    try{$('hdrJson').textContent=JSON.stringify(JSON.parse(fromB64u(p[0])),null,2)}catch(e){$('hdrJson').textContent='(unreadable)'}
+    try{$('payJson').textContent=JSON.stringify(JSON.parse(fromB64u(p[1])),null,2)}catch(e){$('payJson').textContent='(unreadable)'}
+    $('sigTxt').textContent='HMAC-SHA256(\n  header + "." + payload,\n  secret)\n= '+(p[2]||'');
+  }
+  function verdict(ok,msg){var v=$('verdict');v.className='verdict '+(ok?'ok':'no');v.textContent=msg}
+  function issue(){
+    if(!window.crypto||!crypto.subtle){verdict(false,'This browser blocks in-page signing, so the live demo is off.');return Promise.resolve()}
+    var secret=$('secret').value, mins=Math.max(1,parseInt($('mins').value,10)||60);
+    var hdr=b64uStr(JSON.stringify({alg:'HS256'}));
+    var pay=b64uStr(JSON.stringify({sub:'6744b0a1f1a2b3c4d5e6f004',iss:'approval-workflow-api',role:$('role').value,name:'Asha Nair',iat:NOW,exp:NOW+mins*60}));
+    offset=0;
+    return hmac(secret,hdr+'.'+pay).then(function(sig){var t=hdr+'.'+pay+'.'+sig;$('edit').value=t;paint(t);verdict(true,'Token issued. Press Verify.')});
+  }
+  function verify(){
+    var secret=$('secret').value, t=$('edit').value.trim(), p=t.split('.');
+    paint(t);
+    if(secret.length<32){verdict(false,'Server refuses to start: the secret must be at least 32 characters.');return}
+    if(p.length!==3||!p[2]){verdict(false,'401 Invalid token: it is not signed (an unsigned token is always rejected).');return}
+    var claims;try{claims=JSON.parse(fromB64u(p[1]))}catch(e){verdict(false,'401 Invalid token: the payload cannot be read.');return}
+    hmac(secret,p[0]+'.'+p[1]).then(function(expected){
+      if(expected!==p[2]){verdict(false,'401 Invalid token: the signature does not match, so the payload was changed.');return}
+      if(claims.iss!=='approval-workflow-api'){verdict(false,'401 Invalid token: wrong issuer.');return}
+      if(NOW+offset>claims.exp){verdict(false,'401 Token expired, please log in again.');return}
+      verdict(true,'Accepted. The server now loads user '+claims.sub+' and treats them as '+claims.role+'.');
+    });
+  }
+  function tamper(){
+    var p=$('edit').value.trim().split('.');
+    try{var c=JSON.parse(fromB64u(p[1]));c.role='ADMIN';p[1]=b64uStr(JSON.stringify(c));$('edit').value=p.join('.');paint($('edit').value);verdict(false,'Payload now says ADMIN, but the signature was not recomputed. Press Verify.')}catch(e){verdict(false,'Issue a token first.')}
+  }
+  $('issue').addEventListener('click',issue);
+  $('verify').addEventListener('click',verify);
+  $('tamper').addEventListener('click',tamper);
+  $('age').addEventListener('click',function(){offset+=7200;verdict(true,'Server clock moved forward 2 hours. Press Verify.')});
+  $('edit').addEventListener('input',function(){paint($('edit').value.trim())});
+  issue();
+})();
+</script>
+</body>
+</html>

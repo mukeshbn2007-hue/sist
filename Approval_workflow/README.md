@@ -32,6 +32,8 @@ Passwords are never returned by the API. Set your own signing key with the `JWT_
 | Asha Nair, Karthik Raj, Divya Menon | USER | create, edit, submit and close their own requests |
 | Suresh Babu | USER (deactivated) | login returns 403 |
 
+An illustrated explanation of how JWT works in this API (open in a browser, no server needed): [docs/JWT-Explained.html](docs/JWT-Explained.html).
+
 ## Endpoints
 
 | Method | Path | Who | What it does |
