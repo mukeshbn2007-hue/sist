@@ -37,7 +37,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        sampleUser = new User(1L, "mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "+91-9876501234", Role.USER, true);
+        sampleUser = new User("1", "mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "+91-9876501234", Role.USER, true);
         sampleRequest = new UserRequestDTO("mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "+91-9876501234", Role.USER, true);
     }
 
@@ -75,16 +75,16 @@ class UserServiceTest {
 
     @Test
     void getUserById_notFound_throwsException() {
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        when(userRepository.findById("99")).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> userService.getUserById(99L));
+        assertThrows(ResourceNotFoundException.class, () -> userService.getUserById("99"));
     }
 
     @Test
     void deleteUser_success() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findById("1")).thenReturn(Optional.of(sampleUser));
 
-        userService.deleteUser(1L);
+        userService.deleteUser("1");
 
         verify(userRepository, times(1)).delete(sampleUser);
     }

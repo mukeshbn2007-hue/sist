@@ -9,8 +9,8 @@ import com.time.usermanagement.model.User;
 import com.time.usermanagement.repository.UserRepository;
 import com.time.usermanagement.service.UserService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
  * Default implementation of {@link UserService}.
  */
 @Service
-@Transactional
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
@@ -43,7 +42,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<UserResponseDTO> getAllUsers() {
         return userRepository.findAll()
                 .stream()
@@ -52,14 +50,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public UserResponseDTO getUserById(Long id) {
+    public UserResponseDTO getUserById(String id) {
         User user = findUserOrThrow(id);
         return toResponseDTO(user);
     }
 
     @Override
-    public UserResponseDTO updateUser(Long id, UserRequestDTO request) {
+    public UserResponseDTO updateUser(String id, UserRequestDTO request) {
         User existing = findUserOrThrow(id);
 
         if (!existing.getUsername().equalsIgnoreCase(request.getUsername())
@@ -77,21 +74,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteUser(Long id) {
+    public void deleteUser(String id) {
         User existing = findUserOrThrow(id);
         userRepository.delete(existing);
     }
 
     @Override
-    public UserResponseDTO updateUserStatus(Long id, boolean active) {
+    public UserResponseDTO updateUserStatus(String id, boolean active) {
         User existing = findUserOrThrow(id);
         existing.setActive(active);
+        existing.setUpdatedAt(LocalDateTime.now());
         User updated = userRepository.save(existing);
         return toResponseDTO(updated);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<UserResponseDTO> searchUsers(String query) {
         String term = query == null ? "" : query.trim();
         return userRepository
@@ -103,7 +100,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<UserResponseDTO> getUsersByRole(Role role) {
         return userRepository.findByRole(role)
                 .stream()
@@ -111,7 +107,7 @@ public class UserServiceImpl implements UserService {
                 .collect(Collectors.toList());
     }
 
-    private User findUserOrThrow(Long id) {
+    private User findUserOrThrow(String id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
     }
@@ -120,6 +116,11 @@ public class UserServiceImpl implements UserService {
         user.setUsername(request.getUsername().trim());
         user.setFullName(request.getFullName().trim());
         user.setEmail(request.getEmail().trim());
+        LocalDateTime now = LocalDateTime.now();
+        if (isCreate) {
+            user.setCreatedAt(now);
+        }
+        user.setUpdatedAt(now);
         user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
 
         if (request.getRole() != null) {

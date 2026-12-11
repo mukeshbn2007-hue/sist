@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  */
 public class UserResponseDTO {
 
-    private Long id;
+    private String id;
     private String username;
     private String fullName;
     private String email;
@@ -22,7 +22,7 @@ public class UserResponseDTO {
     public UserResponseDTO() {
     }
 
-    public UserResponseDTO(Long id, String username, String fullName, String email, String phone,
+    public UserResponseDTO(String id, String username, String fullName, String email, String phone,
                            Role role, boolean active, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.username = username;
@@ -35,11 +35,11 @@ public class UserResponseDTO {
         this.updatedAt = updatedAt;
     }
 
-    public Long getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(String id) {
         this.id = id;
     }
 

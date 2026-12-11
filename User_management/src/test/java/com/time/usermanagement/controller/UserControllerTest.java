@@ -36,7 +36,7 @@ class UserControllerTest {
     @Test
     void createUser_returnsCreated() throws Exception {
         UserRequestDTO request = new UserRequestDTO("mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "9876543210", Role.USER, true);
-        UserResponseDTO response = new UserResponseDTO(1L, "mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "9876543210", Role.USER, true, LocalDateTime.now(), LocalDateTime.now());
+        UserResponseDTO response = new UserResponseDTO("1", "mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "9876543210", Role.USER, true, LocalDateTime.now(), LocalDateTime.now());
 
         when(userService.createUser(any(UserRequestDTO.class))).thenReturn(response);
 
@@ -61,7 +61,7 @@ class UserControllerTest {
 
     @Test
     void getAllUsers_returnsOk() throws Exception {
-        UserResponseDTO response = new UserResponseDTO(1L, "mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "9876543210", Role.USER, true, LocalDateTime.now(), LocalDateTime.now());
+        UserResponseDTO response = new UserResponseDTO("1", "mukesh", "Mukesh Kumar", "mukesh@timefsd.com", "9876543210", Role.USER, true, LocalDateTime.now(), LocalDateTime.now());
         when(userService.getAllUsers()).thenReturn(Collections.singletonList(response));
 
         mockMvc.perform(get("/api/users"))
@@ -72,7 +72,7 @@ class UserControllerTest {
 
     @Test
     void getUserById_notFound_returns404() throws Exception {
-        when(userService.getUserById(99L)).thenThrow(new ResourceNotFoundException("User not found with id: 99"));
+        when(userService.getUserById("99")).thenThrow(new ResourceNotFoundException("User not found with id: 99"));
 
         mockMvc.perform(get("/api/users/99"))
                 .andExpect(status().isNotFound())

@@ -139,7 +139,7 @@
 <header>
     <div class="container">
         <h1>Exercise 01: Spring Boot – User Management Application</h1>
-        <p>Java Full Stack Development (FSD) | RESTful API with Spring Boot, Spring Data JPA, Validation &amp; H2 Database</p>
+        <p>Java Full Stack Development (FSD) | RESTful API with Spring Boot, Spring Data MongoDB, Validation &amp; MongoDB</p>
     </div>
 </header>
 
@@ -161,7 +161,7 @@
             </div>
             <div class="pill-box">
                 <strong>Repository &amp; Model</strong>
-                <code>UserRepository</code> (Spring Data JPA) persists <code>User</code> entities into an H2 in-memory database.
+                <code>UserRepository</code> (Spring Data MongoDB) persists <code>User</code> documents into the <code>users</code> collection of a MongoDB database.
             </div>
             <div class="pill-box">
                 <strong>Config &amp; Exceptions</strong>
@@ -172,7 +172,7 @@
 
     <section class="card">
         <h2>2. Package Structure</h2>
-        <pre><code>01-Spring-Boot-User-Management/
+        <pre><code>User_management/
 ├── pom.xml
 ├── User-Management-Guide.html
 └── src/
@@ -278,7 +278,7 @@
   "success": true,
   "message": "User created successfully",
   "data": {
-    "id": 4,
+    "id": "6578a1f2c3d4e5f607182930",
     "username": "rahul_dev",
     "fullName": "Rahul Verma",
     "email": "rahul@timefsd.com",
@@ -295,11 +295,12 @@
     <section class="card">
         <h2>4. How to Run &amp; Test</h2>
         <ol>
-            <li>Open a terminal inside <code>01-Spring-Boot-User-Management</code>.</li>
-            <li>Run unit &amp; controller tests: <code>mvn test</code></li>
+            <li>Open a terminal inside <code>User_management</code>.</li>
+            <li>Start MongoDB (default <code>mongodb://localhost:27017</code>), or set <code>MONGODB_URI</code> to a MongoDB Atlas connection string.</li>
+            <li>Run unit &amp; controller tests (no MongoDB needed): <code>mvn test</code></li>
             <li>Start the application: <code>mvn spring-boot:run</code></li>
             <li>Access API base URL: <code>http://localhost:8080/api/users</code></li>
-            <li>Access H2 Console: <code>http://localhost:8080/h2-console</code> (JDBC URL: <code>jdbc:h2:mem:usermanagementdb</code>, User: <code>sa</code>, empty password)</li>
+            <li>Inspect the data in MongoDB: database <code>user_management</code>, collection <code>users</code> (mongosh: <code>use user_management; db.users.find()</code>). User ids are MongoDB ObjectId strings, for example <code>/api/users/6578a1f2c3d4e5f607182930</code>.</li>
         </ol>
     </section>
 

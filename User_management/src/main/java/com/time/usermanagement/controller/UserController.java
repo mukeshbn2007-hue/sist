@@ -39,14 +39,14 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<UserResponseDTO>> getUserById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<UserResponseDTO>> getUserById(@PathVariable String id) {
         UserResponseDTO user = userService.getUserById(id);
         return ResponseEntity.ok(ApiResponse.ok("User fetched successfully", user));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponseDTO>> updateUser(
-            @PathVariable Long id,
+            @PathVariable String id,
             @Valid @RequestBody UserRequestDTO request) {
         UserResponseDTO updated = userService.updateUser(id, request);
         return ResponseEntity.ok(ApiResponse.ok("User updated successfully", updated));
@@ -54,14 +54,14 @@ public class UserController {
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<UserResponseDTO>> updateUserStatus(
-            @PathVariable Long id,
+            @PathVariable String id,
             @RequestParam boolean active) {
         UserResponseDTO updated = userService.updateUserStatus(id, active);
         return ResponseEntity.ok(ApiResponse.ok("User status updated successfully", updated));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable String id) {
         userService.deleteUser(id);
         return ResponseEntity.ok(ApiResponse.ok("User deleted successfully", null));
     }
