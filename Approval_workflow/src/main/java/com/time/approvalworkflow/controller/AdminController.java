@@ -10,10 +10,10 @@ import com.time.approvalworkflow.model.User;
 import com.time.approvalworkflow.model.WorkflowConfig;
 import com.time.approvalworkflow.service.AuditService;
 import com.time.approvalworkflow.service.RequestWorkflowService;
-import com.time.approvalworkflow.service.UserService;
 import com.time.approvalworkflow.service.WorkflowConfigService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -27,43 +27,37 @@ import java.util.Map;
 @RequestMapping("/api")
 public class AdminController {
 
-    private static final String USER_HEADER = "X-User-Id";
-
-    private final UserService userService;
     private final WorkflowConfigService configService;
     private final AuditService auditService;
     private final RequestWorkflowService workflowService;
 
-    public AdminController(UserService userService, WorkflowConfigService configService, AuditService auditService,
+    public AdminController(WorkflowConfigService configService, AuditService auditService,
                            RequestWorkflowService workflowService) {
-        this.userService = userService;
         this.configService = configService;
         this.auditService = auditService;
         this.workflowService = workflowService;
     }
 
     @GetMapping("/config")
-    public ResponseEntity<ApiResponse<WorkflowConfig>> getConfig(@RequestHeader(USER_HEADER) String userId) {
-        userService.requireActiveUser(userId);
+    public ResponseEntity<ApiResponse<WorkflowConfig>> getConfig(@AuthenticationPrincipal User actor) {
         return ResponseEntity.ok(ApiResponse.ok("Settings fetched successfully", configService.getConfig()));
     }
 
     @PutMapping("/config")
-    public ResponseEntity<ApiResponse<WorkflowConfig>> updateConfig(@RequestHeader(USER_HEADER) String userId,
+    public ResponseEntity<ApiResponse<WorkflowConfig>> updateConfig(@AuthenticationPrincipal User actor,
                                                                     @Valid @RequestBody ConfigUpdateDTO body) {
-        User actor = userService.requireActiveUser(userId);
         return ResponseEntity.ok(ApiResponse.ok("Settings updated successfully",
                 configService.updateConfig(actor, body)));
     }
 
     @GetMapping("/audit-logs")
     public ResponseEntity<ApiResponse<PageResponse<AuditLog>>> auditTrail(
-            @RequestHeader(USER_HEADER) String userId,
+            @AuthenticationPrincipal User actor,
             @RequestParam(defaultValue = "REQUEST") String entityType,
             @RequestParam String entityId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        requireAdmin(userService.requireActiveUser(userId));
+        requireAdmin(actor);
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 100);
         Page<AuditLog> result = auditService.trail(entityType, entityId, safePage, safeSize);
@@ -73,8 +67,8 @@ public class AdminController {
 
     @PostMapping("/admin/jobs/escalate")
     public ResponseEntity<ApiResponse<Map<String, Integer>>> runEscalation(
-            @RequestHeader(USER_HEADER) String userId) {
-        requireAdmin(userService.requireActiveUser(userId));
+            @AuthenticationPrincipal User actor) {
+        requireAdmin(actor);
         int count = workflowService.escalateOverdue();
         return ResponseEntity.ok(ApiResponse.ok("Escalation check finished",
                 Collections.singletonMap("escalated", count)));

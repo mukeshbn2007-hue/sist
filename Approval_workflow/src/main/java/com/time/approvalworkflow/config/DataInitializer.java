@@ -9,6 +9,7 @@ import com.time.approvalworkflow.repository.WorkflowConfigRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -21,19 +22,31 @@ import java.util.Map;
 @Configuration
 public class DataInitializer {
 
+    /** Demo password of every seeded user. For learning only: change it, or seed real users, outside a classroom. */
+    public static final String DEMO_PASSWORD = "Welcome@123";
+
     @Bean
     public CommandLineRunner seedWorkflowData(UserRepository userRepository,
-                                              WorkflowConfigRepository configRepository, Clock clock) {
+                                              WorkflowConfigRepository configRepository,
+                                              PasswordEncoder passwordEncoder, Clock clock) {
         return args -> {
             Instant now = clock.instant();
+            String demoHash = passwordEncoder.encode(DEMO_PASSWORD);
             if (userRepository.count() == 0) {
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f001", "Priya Sharma", "admin@approvalflow.test", Role.ADMIN, true, now);
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f002", "Ravi Kumar", "ravi.reviewer@approvalflow.test", Role.REVIEWER, true, now);
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f003", "Meena Iyer", "meena.reviewer@approvalflow.test", Role.REVIEWER, true, now);
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f004", "Asha Nair", "asha@approvalflow.test", Role.USER, true, now);
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f005", "Karthik Raj", "karthik@approvalflow.test", Role.USER, true, now);
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f006", "Divya Menon", "divya@approvalflow.test", Role.USER, true, now);
-                save(userRepository, "6744b0a1f1a2b3c4d5e6f007", "Suresh Babu", "suresh@approvalflow.test", Role.USER, false, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f001", "Priya Sharma", "admin@approvalflow.test", Role.ADMIN, true, demoHash, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f002", "Ravi Kumar", "ravi.reviewer@approvalflow.test", Role.REVIEWER, true, demoHash, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f003", "Meena Iyer", "meena.reviewer@approvalflow.test", Role.REVIEWER, true, demoHash, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f004", "Asha Nair", "asha@approvalflow.test", Role.USER, true, demoHash, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f005", "Karthik Raj", "karthik@approvalflow.test", Role.USER, true, demoHash, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f006", "Divya Menon", "divya@approvalflow.test", Role.USER, true, demoHash, now);
+                save(userRepository, "6744b0a1f1a2b3c4d5e6f007", "Suresh Babu", "suresh@approvalflow.test", Role.USER, false, demoHash, now);
+            }
+            // Databases seeded before logins existed: give users without a password the demo password.
+            for (User user : userRepository.findAll()) {
+                if (user.getPasswordHash() == null) {
+                    user.setPasswordHash(demoHash);
+                    userRepository.save(user);
+                }
             }
             if (!configRepository.existsById("WORKFLOW")) {
                 WorkflowConfig config = new WorkflowConfig();
@@ -56,7 +69,9 @@ public class DataInitializer {
     }
 
     private void save(UserRepository repository, String id, String name, String email, Role role,
-                      boolean active, Instant now) {
-        repository.save(new User(id, name, email, role, active, 0, now, now));
+                      boolean active, String passwordHash, Instant now) {
+        User user = new User(id, name, email, role, active, 0, now, now);
+        user.setPasswordHash(passwordHash);
+        repository.save(user);
     }
 }

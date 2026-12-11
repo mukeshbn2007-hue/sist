@@ -1,5 +1,6 @@
 package com.time.approvalworkflow.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -21,6 +22,9 @@ public class User {
 
     private Role role;
     private boolean active;
+
+    /** BCrypt hash of the password. Never sent to clients. */
+    private String passwordHash;
     private int activeRequestCount;
     private Instant createdAt;
     private Instant updatedAt;
@@ -101,5 +105,14 @@ public class User {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    @JsonIgnore
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

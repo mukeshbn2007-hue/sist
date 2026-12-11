@@ -15,17 +15,22 @@ Spring Boot 2.7.18, Java 8+, Spring Data MongoDB, Bean Validation.
    Stage 2 sample data and the workflow settings (limit: 1 active request per user; SLA hours CRITICAL 8, HIGH 24,
    MEDIUM 48, LOW 72).
 
-## Who is calling?
+## Who is calling? (JWT login)
 
-Real login (JWT) is a later stage. For now every call except `GET /api/users` needs the header `X-User-Id` with the
-`id` of one of the seeded users. Get them with `GET /api/users`.
+Every call except `POST /api/auth/login` needs `Authorization: Bearer <token>`. Log in with an e-mail and password,
+get a signed JWT (valid 60 minutes), and send it on each request. The server reads the user id from the token and
+reloads that user, so a deactivated account stops working at once.
+
+All seeded users have the **demo password `Welcome@123`** (stored as a BCrypt hash). That is for learning only.
+Passwords are never returned by the API. Set your own signing key with the `JWT_SECRET` environment variable
+(at least 32 characters); the default in `application.properties` is for development only.
 
 | User | Role | Notes |
 |---|---|---|
-| Priya Sharma | ADMIN | can decide any request, close, archive, change settings, read audit logs |
+| Priya Sharma (`admin@approvalflow.test`) | ADMIN | can decide any request, close, archive, change settings, read audit logs |
 | Ravi Kumar, Meena Iyer | REVIEWER | decide the requests assigned to them |
 | Asha Nair, Karthik Raj, Divya Menon | USER | create, edit, submit and close their own requests |
-| Suresh Babu | USER (deactivated) | every call returns 403 |
+| Suresh Babu | USER (deactivated) | login returns 403 |
 
 ## Endpoints
 
@@ -45,24 +50,28 @@ Real login (JWT) is a later stage. For now every call except `GET /api/users` ne
 | GET / PUT | `/api/config` | all / ADMIN | workflow settings |
 | GET | `/api/audit-logs?entityId=REQ-2026-000001` | ADMIN | the audit trail of one request |
 | POST | `/api/admin/jobs/escalate` | ADMIN | run the SLA escalation check now (it also runs every 5 minutes) |
-| GET | `/api/users`, `/api/users/{id}` | open | seeded users |
+| POST | `/api/auth/login` | public | e-mail + password, returns the token |
+| GET | `/api/users`, `/api/users/{id}` | any logged-in user | seeded users |
 
 Errors use the same envelope as the success responses (`success`, `message`, `data`, `timestamp`):
-400 validation, 401 missing or unknown user, 403 not allowed, 404 not found, 409 workflow rule (wrong status, limit reached).
+400 validation, 401 missing, invalid or expired token (or wrong password), 403 not allowed, 404 not found, 409 workflow rule (wrong status, limit reached).
 
 ## Try it
 
 ```bash
-ASHA=6744b0a1f1a2b3c4d5e6f004      # USER
-PRIYA=6744b0a1f1a2b3c4d5e6f001     # ADMIN
+login() { curl -s -X POST localhost:8082/api/auth/login -H "Content-Type: application/json" \
+  -d "{\"email\":\"$1\",\"password\":\"Welcome@123\"}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["data"]["accessToken"])'; }
 
-curl -s -X POST localhost:8082/api/requests -H "X-User-Id: $ASHA" -H "Content-Type: application/json" \
+ASHA=$(login asha@approvalflow.test)           # USER
+PRIYA=$(login admin@approvalflow.test)          # ADMIN
+
+curl -s -X POST localhost:8082/api/requests -H "Authorization: Bearer $ASHA" -H "Content-Type: application/json" \
   -d '{"title":"Design tool licences","description":"Renew 12 seats","category":"IT","priority":"HIGH"}'
 
-curl -s -X POST localhost:8082/api/requests/REQ-2026-000001/submit -H "X-User-Id: $ASHA"
+curl -s -X POST localhost:8082/api/requests/REQ-2026-000001/submit -H "Authorization: Bearer $ASHA"
 # a second submit while the first is open fails with 409: the limit is 1 active request per user
 
-curl -s -X POST localhost:8082/api/requests/REQ-2026-000001/approve -H "X-User-Id: $PRIYA" \
+curl -s -X POST localhost:8082/api/requests/REQ-2026-000001/approve -H "Authorization: Bearer $PRIYA" \
   -H "Content-Type: application/json" -d '{"reason":"Within budget"}'
 ```
 
@@ -81,5 +90,5 @@ curl -s -X POST localhost:8082/api/requests/REQ-2026-000001/approve -H "X-User-I
 
 ## Not included yet
 
-Login with JWT and password hashing, Swagger UI, and the auto-close and auto-archive jobs (the settings for them
+Refresh tokens, logout/token revocation, password change and reset, login rate limiting, Swagger UI, and the auto-close and auto-archive jobs (the settings for them
 exist in `workflow_config`).

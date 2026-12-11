@@ -14,11 +14,17 @@ import com.time.approvalworkflow.model.User;
 import com.time.approvalworkflow.model.UserRef;
 import com.time.approvalworkflow.service.RequestWorkflowService;
 import com.time.approvalworkflow.service.UserService;
+import com.time.approvalworkflow.security.JwtService;
+import com.time.approvalworkflow.security.RestAccessDeniedHandler;
+import com.time.approvalworkflow.security.RestAuthenticationEntryPoint;
+import com.time.approvalworkflow.security.SecurityConfig;
+import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -26,6 +32,7 @@ import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(RequestController.class)
+@Import({SecurityConfig.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
 class RequestControllerTest {
 
     @Autowired
@@ -48,12 +56,18 @@ class RequestControllerTest {
     @MockBean
     private UserService userService;
 
+    @MockBean
+    private JwtService jwtService;
+
     private User asha;
 
     @BeforeEach
     void setUp() {
         Instant now = Instant.parse("2026-12-11T05:00:00Z");
         asha = new User("u-asha", "Asha Nair", "asha@approvalflow.test", Role.USER, true, 0, now, now);
+        Claims claims = mock(Claims.class);
+        when(claims.getSubject()).thenReturn("u-asha");
+        when(jwtService.parse("token-asha")).thenReturn(claims);
         when(userService.requireActiveUser("u-asha")).thenReturn(asha);
     }
 
@@ -75,7 +89,7 @@ class RequestControllerTest {
         RequestInputDTO body = new RequestInputDTO("Licence renewal", "Renew 12 seats", Category.IT, Priority.HIGH);
 
         mockMvc.perform(post("/api/requests")
-                        .header("X-User-Id", "u-asha")
+                        .header("Authorization", "Bearer token-asha")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
@@ -89,7 +103,7 @@ class RequestControllerTest {
         RequestInputDTO body = new RequestInputDTO("", null, null, null);
 
         mockMvc.perform(post("/api/requests")
-                        .header("X-User-Id", "u-asha")
+                        .header("Authorization", "Bearer token-asha")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isBadRequest())
@@ -97,7 +111,7 @@ class RequestControllerTest {
     }
 
     @Test
-    void list_withoutUserHeader_returnsUnauthorized() throws Exception {
+    void list_withoutToken_returnsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/requests"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false));
@@ -105,9 +119,12 @@ class RequestControllerTest {
 
     @Test
     void list_withUnknownUser_returnsUnauthorized() throws Exception {
+        Claims ghost = mock(Claims.class);
+        when(ghost.getSubject()).thenReturn("ghost");
+        when(jwtService.parse("token-ghost")).thenReturn(ghost);
         when(userService.requireActiveUser("ghost")).thenThrow(new UnauthorizedException("Unknown user: ghost"));
 
-        mockMvc.perform(get("/api/requests").header("X-User-Id", "ghost"))
+        mockMvc.perform(get("/api/requests").header("Authorization", "Bearer token-ghost"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -116,7 +133,7 @@ class RequestControllerTest {
         when(workflowService.submitRequest(asha, "REQ-2026-000001"))
                 .thenThrow(new BusinessRuleException("Active request limit reached"));
 
-        mockMvc.perform(post("/api/requests/REQ-2026-000001/submit").header("X-User-Id", "u-asha"))
+        mockMvc.perform(post("/api/requests/REQ-2026-000001/submit").header("Authorization", "Bearer token-asha"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Active request limit reached"));
     }
@@ -126,7 +143,7 @@ class RequestControllerTest {
         when(workflowService.getRequest(asha, "REQ-2026-000009"))
                 .thenThrow(new ForbiddenException("You are not allowed to see request REQ-2026-000009"));
 
-        mockMvc.perform(get("/api/requests/REQ-2026-000009").header("X-User-Id", "u-asha"))
+        mockMvc.perform(get("/api/requests/REQ-2026-000009").header("Authorization", "Bearer token-asha"))
                 .andExpect(status().isForbidden());
     }
 
@@ -136,7 +153,7 @@ class RequestControllerTest {
                 .thenReturn(sampleRequest());
 
         mockMvc.perform(post("/api/requests/REQ-2026-000001/reject")
-                        .header("X-User-Id", "u-asha")
+                        .header("Authorization", "Bearer token-asha")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"Budget exceeded\"}"))
                 .andExpect(status().isOk());
