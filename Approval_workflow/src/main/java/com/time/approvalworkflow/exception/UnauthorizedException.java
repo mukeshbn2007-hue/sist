@@ -1,7 +1,7 @@
 package com.time.approvalworkflow.exception;
 
 /**
- * The caller is not identified or the user is unknown (HTTP 401).
+ * Thrown when the caller is not logged in or the login is wrong (401).
  */
 public class UnauthorizedException extends RuntimeException {
 

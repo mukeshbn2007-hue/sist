@@ -1,26 +1,24 @@
 package com.time.approvalworkflow.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
- * Standard wrapper for REST API responses.
+ * The same envelope for every response: success flag, message, data and a timestamp.
  */
 public class ApiResponse<T> {
 
     private boolean success;
     private String message;
     private T data;
-    private LocalDateTime timestamp;
+    private Instant timestamp = Instant.now();
 
     public ApiResponse() {
-        this.timestamp = LocalDateTime.now();
     }
 
     public ApiResponse(boolean success, String message, T data) {
         this.success = success;
         this.message = message;
         this.data = data;
-        this.timestamp = LocalDateTime.now();
     }
 
     public static <T> ApiResponse<T> ok(String message, T data) {
@@ -55,11 +53,11 @@ public class ApiResponse<T> {
         this.data = data;
     }
 
-    public LocalDateTime getTimestamp() {
+    public Instant getTimestamp() {
         return timestamp;
     }
 
-    public void setTimestamp(LocalDateTime timestamp) {
+    public void setTimestamp(Instant timestamp) {
         this.timestamp = timestamp;
     }
 }

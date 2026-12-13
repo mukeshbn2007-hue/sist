@@ -1,7 +1,7 @@
 package com.time.approvalworkflow.exception;
 
 /**
- * The requested record does not exist (HTTP 404).
+ * Thrown when something does not exist (404).
  */
 public class ResourceNotFoundException extends RuntimeException {
 

@@ -1,7 +1,7 @@
 package com.time.approvalworkflow.exception;
 
 /**
- * The request is understood but a business input rule is broken (HTTP 400).
+ * Thrown when the input is invalid (400).
  */
 public class BadRequestException extends RuntimeException {
 

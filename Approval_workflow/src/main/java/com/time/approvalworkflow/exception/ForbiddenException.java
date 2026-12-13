@@ -1,7 +1,7 @@
 package com.time.approvalworkflow.exception;
 
 /**
- * The caller is known but not allowed to do this (HTTP 403).
+ * Thrown when the caller may not do this (403).
  */
 public class ForbiddenException extends RuntimeException {
 

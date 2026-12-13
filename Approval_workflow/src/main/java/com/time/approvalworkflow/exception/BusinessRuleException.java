@@ -1,7 +1,7 @@
 package com.time.approvalworkflow.exception;
 
 /**
- * A workflow rule blocks the action, e.g. wrong status or limit reached (HTTP 409).
+ * Thrown when a workflow rule blocks the action (409).
  */
 public class BusinessRuleException extends RuntimeException {
 

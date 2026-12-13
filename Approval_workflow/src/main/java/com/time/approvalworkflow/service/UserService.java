@@ -1,45 +1,41 @@
 package com.time.approvalworkflow.service;
 
-import com.time.approvalworkflow.exception.ForbiddenException;
+import com.time.approvalworkflow.dto.UserInputDTO;
+import com.time.approvalworkflow.exception.BusinessRuleException;
 import com.time.approvalworkflow.exception.ResourceNotFoundException;
-import com.time.approvalworkflow.exception.UnauthorizedException;
+import com.time.approvalworkflow.model.Role;
 import com.time.approvalworkflow.model.User;
 import com.time.approvalworkflow.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.util.List;
 
-/**
- * Looks users up and identifies the caller from the X-User-Id header.
- * (Real login with JWT tokens is a later stage; this keeps the roles and rules testable now.)
- */
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
+    private final Clock clock;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, Clock clock) {
         this.userRepository = userRepository;
+        this.clock = clock;
     }
 
-    public User requireActiveUser(String userId) {
-        if (userId == null || userId.trim().isEmpty()) {
-            throw new UnauthorizedException("Header 'X-User-Id' is required");
+    public User create(UserInputDTO input) {
+        String email = input.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(email)) {
+            throw new BusinessRuleException("A user with email " + email + " already exists");
         }
-        User user = userRepository.findById(userId.trim())
-                .orElseThrow(() -> new UnauthorizedException("Unknown user: " + userId));
-        if (!user.isActive()) {
-            throw new ForbiddenException("This account is deactivated");
-        }
-        return user;
+        Role role = input.getRole() != null ? input.getRole() : Role.USER;
+        return userRepository.save(new User(null, input.getName().trim(), email, role, clock.instant()));
     }
 
-    public List<User> getAllUsers() {
+    public List<User> getAll() {
         return userRepository.findAll();
     }
 
-    public User getUserById(String id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+    public User getById(String id) {
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));
     }
 }

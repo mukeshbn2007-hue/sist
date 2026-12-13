@@ -1,9 +1,7 @@
 package com.time.approvalworkflow;
 
 import com.time.approvalworkflow.repository.ApprovalRequestRepository;
-import com.time.approvalworkflow.repository.AuditLogRepository;
 import com.time.approvalworkflow.repository.UserRepository;
-import com.time.approvalworkflow.repository.WorkflowConfigRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -26,12 +24,6 @@ class ApprovalWorkflowApplicationTests {
 
     @MockBean
     private ApprovalRequestRepository approvalRequestRepository;
-
-    @MockBean
-    private AuditLogRepository auditLogRepository;
-
-    @MockBean
-    private WorkflowConfigRepository workflowConfigRepository;
 
     @MockBean
     private MongoTemplate mongoTemplate;

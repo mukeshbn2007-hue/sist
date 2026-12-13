@@ -1,13 +1,8 @@
 package com.time.approvalworkflow.model;
 
 /**
- * Life cycle of an approval request.
+ * A request starts PENDING and is decided once.
  */
 public enum RequestStatus {
-    DRAFT,
-    PENDING,
-    ESCALATED,
-    APPROVED,
-    REJECTED,
-    CLOSED
+    PENDING, APPROVED, REJECTED
 }

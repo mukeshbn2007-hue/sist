@@ -1,39 +1,27 @@
 package com.time.approvalworkflow.dto;
-
-import com.time.approvalworkflow.model.Category;
-import com.time.approvalworkflow.model.Priority;
-
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import javax.validation.constraints.PositiveOrZero;
 import javax.validation.constraints.Size;
 
 /**
- * Body for creating or editing a DRAFT request.
+ * Body of POST /api/requests.
  */
 public class RequestInputDTO {
 
     @NotBlank(message = "Title is required")
-    @Size(min = 3, max = 150, message = "Title must be between 3 and 150 characters")
+    @Size(max = 120, message = "Title must be at most 120 characters")
     private String title;
 
-    @Size(max = 2000, message = "Description must not exceed 2000 characters")
+    @Size(max = 1000, message = "Description must be at most 1000 characters")
     private String description;
 
-    @NotNull(message = "Category is required")
-    private Category category;
+    @PositiveOrZero(message = "Amount cannot be negative")
+    private Double amount;
 
-    @NotNull(message = "Priority is required")
-    private Priority priority;
-
+    @NotBlank(message = "requestedBy (a user id) is required")
+    private String requestedBy;
 
     public RequestInputDTO() {
-    }
-
-    public RequestInputDTO(String title, String description, Category category, Priority priority) {
-        this.title = title;
-        this.description = description;
-        this.category = category;
-        this.priority = priority;
     }
 
     public String getTitle() {
@@ -52,19 +40,19 @@ public class RequestInputDTO {
         this.description = description;
     }
 
-    public Category getCategory() {
-        return category;
+    public Double getAmount() {
+        return amount;
     }
 
-    public void setCategory(Category category) {
-        this.category = category;
+    public void setAmount(Double amount) {
+        this.amount = amount;
     }
 
-    public Priority getPriority() {
-        return priority;
+    public String getRequestedBy() {
+        return requestedBy;
     }
 
-    public void setPriority(Priority priority) {
-        this.priority = priority;
+    public void setRequestedBy(String requestedBy) {
+        this.requestedBy = requestedBy;
     }
 }

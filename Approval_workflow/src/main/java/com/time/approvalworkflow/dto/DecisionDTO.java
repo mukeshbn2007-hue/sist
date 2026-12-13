@@ -1,28 +1,34 @@
 package com.time.approvalworkflow.dto;
-
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
 /**
- * Optional reason (required when rejecting) or closing remark.
+ * Body of approve and reject: who decides, and an optional comment (required when rejecting).
  */
 public class DecisionDTO {
 
-    @Size(max = 500, message = "Reason must not exceed 500 characters")
-    private String reason;
+    @NotBlank(message = "approverId (a user id) is required")
+    private String approverId;
 
+    @Size(max = 500, message = "Comment must be at most 500 characters")
+    private String comment;
 
     public DecisionDTO() {
     }
 
-    public DecisionDTO(String reason) {
-        this.reason = reason;
+    public String getApproverId() {
+        return approverId;
     }
 
-    public String getReason() {
-        return reason;
+    public void setApproverId(String approverId) {
+        this.approverId = approverId;
     }
 
-    public void setReason(String reason) {
-        this.reason = reason;
+    public String getComment() {
+        return comment;
+    }
+
+    public void setComment(String comment) {
+        this.comment = comment;
     }
 }

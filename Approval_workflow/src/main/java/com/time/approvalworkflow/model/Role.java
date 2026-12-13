@@ -1,10 +1,8 @@
 package com.time.approvalworkflow.model;
 
 /**
- * Roles that decide what a user may do.
+ * USER makes requests, APPROVER decides them, ADMIN can decide any request.
  */
 public enum Role {
-    USER,
-    REVIEWER,
-    ADMIN
+    USER, APPROVER, ADMIN
 }
