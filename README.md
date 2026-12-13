@@ -9,7 +9,7 @@ root of the repository and keeps `target/`, `out/`, `.idea/` and `.vscode/` out 
 | [`Employee_management/`](Employee_management) | Employee Management REST API | Spring Boot 2.7, MongoDB | `mvn spring-boot:run` (port 8081) |
 | [`Approval_workflow/`](Approval_workflow) | Exercise 03: Approval Workflow REST API (users and requests collections) | Spring Boot 2.7, MongoDB | `mvn spring-boot:run` (port 8082) |
 | [`Approval_workflow_JWT/`](Approval_workflow_JWT) | Exercise 05: Approval Workflow with JWT (register, login with HttpOnly cookie, profile, logout) | Spring Boot 2.7, Spring Security, MongoDB | `mvn spring-boot:run` (port 8083) |
-| [`OOPs_exercise/`](OOPs_exercise) | OOPs: Chennai Ride App (abstraction, inheritance, polymorphism, encapsulation) | Java 8+, Maven | `mvn test`, `mvn package` |
+| [`OOPs_exercise/`](OOPs_exercise) | OOPs: bank account (abstraction, inheritance, polymorphism, encapsulation) with JUnit | Java 8+, Maven | `mvn test`, `mvn package` |
 | [`stage-02-mongodb-crud-aggregation-indexing/`](stage-02-mongodb-crud-aggregation-indexing) | Stage 2 MongoDB lab and practice answers | MongoDB | see its README |
 | [`1 Material/`](1%20Material) | Course handouts (Java, MongoDB, Git/GitHub) | PDF | |
 

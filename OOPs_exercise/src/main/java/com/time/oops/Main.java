@@ -1,58 +1,70 @@
 package com.time.oops;
 
-import java.time.LocalTime;
-
 /**
- * A short walk through the Chennai Ride App.
+ * Walks through the four pillars of OOP with a small bank. Run it and read the output top to bottom.
  */
 public class Main {
 
     public static void main(String[] args) {
-        RideService app = new RideService();
-        app.registerDriver(new Driver("Murugan", "9840012345", new Auto("TN 09 AB 1234"), ChennaiArea.T_NAGAR.location()));
-        app.registerDriver(new Driver("Selvam", "9841123456", new Auto("TN 10 CD 5678"), ChennaiArea.ADYAR.location()));
-        app.registerDriver(new Driver("Karthi", "9444234567", new Bike("TN 07 EF 4321"), ChennaiArea.GUINDY.location()));
-        app.registerDriver(new Driver("Fathima", "9962345678", new SedanCab("TN 22 GH 9876"), ChennaiArea.CHENNAI_AIRPORT.location()));
+        Bank bank = new Bank("TIME Bank");
 
-        Rider divya = new Rider("Divya", "9876543210", 500);
-        Rider arun = new Rider("Arun", "9123456789", 60);
-
-        System.out.println("== Divya books an auto from T. Nagar to Marina Beach at 9:30 (peak hour)");
-        Ride morning = app.bookRide(divya, ChennaiArea.T_NAGAR.location(), ChennaiArea.MARINA_BEACH.location(),
-                VehicleType.AUTO, LocalTime.of(9, 30));
-        System.out.println(morning + " with " + morning.getDriver());
-        app.startRide(morning);
-        app.completeRide(morning);
-        app.rateDriver(morning, 5);
-        System.out.printf("Wallet left: Rs %.2f | %s earned Rs %.2f, rating %.1f%n", divya.getWallet().getBalance(),
-                morning.getDriver().getName(), morning.getDriver().getEarnings(), morning.getDriver().getAverageRating());
-
-        System.out.println("\n== Same trip at 14:00 costs less (standard fare)");
-        System.out.printf("Estimate: Rs %.2f%n", app.estimateFare(VehicleType.AUTO, ChennaiArea.T_NAGAR.location(),
-                ChennaiArea.MARINA_BEACH.location(), LocalTime.of(14, 0)));
-
-        System.out.println("\n== Arun asks for a cab to the airport at 23:30 with Rs 60 in his wallet");
+        section("1. Encapsulation: the balance can only change through validated methods");
+        SavingsAccount asha = bank.open(new SavingsAccount("Asha Nair", 10_000, 6.0));
+        CurrentAccount ravi = bank.open(new CurrentAccount("Ravi Kumar", 2_000, 5_000));
+        asha.deposit(2_500, "salary credit");                // overloaded deposit(amount, note)
+        System.out.println(asha);
         try {
-            app.bookRide(arun, ChennaiArea.ANNA_NAGAR.location(), ChennaiArea.CHENNAI_AIRPORT.location(),
-                    VehicleType.SEDAN_CAB, LocalTime.of(23, 30));
-        } catch (RideException e) {
-            System.out.println("Refused: " + e.getMessage());
+            asha.deposit(-50);
+        } catch (IllegalArgumentException ex) {
+            System.out.println("   rejected: " + ex.getMessage());
         }
 
-        System.out.println("\n== Arun books a bike from Guindy to Velachery, then cancels");
-        Ride bike = app.bookRide(arun, ChennaiArea.GUINDY.location(), ChennaiArea.VELACHERY.location(),
-                VehicleType.BIKE, LocalTime.of(13, 0));
-        System.out.println(bike);
-        app.cancelRide(bike);
-        System.out.printf("%s, charged Rs %.2f, wallet left Rs %.2f%n", bike.getStatus(), bike.getAmountCharged(),
-                arun.getWallet().getBalance());
+        section("2. Inheritance: both accounts reuse deposit/withdraw/transfer from Account");
+        System.out.println(asha.getAccountNumber() + " and " + ravi.getAccountNumber()
+                + " are both Accounts: " + (asha instanceof Account && ravi instanceof Account));
 
-        System.out.println("\n== No MINI_CAB is registered");
-        try {
-            app.bookRide(divya, ChennaiArea.PORUR.location(), ChennaiArea.TAMBARAM.location(),
-                    VehicleType.MINI_CAB, LocalTime.of(12, 0));
-        } catch (RideException e) {
-            System.out.println("Refused: " + e.getMessage());
+        section("3. Polymorphism: same call, different behaviour per real object");
+        for (Account account : bank.getAccounts()) {
+            System.out.printf("   %s -> monthly interest %.2f, policy: %s%n",
+                    account.getAccountNumber(), account.calculateMonthlyInterest(), account.transferPolicy());
         }
+        System.out.printf("   bank total monthly interest: %.2f%n", bank.totalMonthlyInterest());
+
+        section("4. Abstraction: Account cannot be created, only its concrete subclasses");
+        // Account a = new Account("x");   // would not compile: Account is abstract
+        System.out.println("   accounts opened so far (static counter): " + Account.getAccountsOpened());
+
+        section("5. Exceptions and business rules per account type");
+        try {
+            asha.withdraw(12_500);       // would drop below the 500 minimum
+        } catch (InsufficientFundsException ex) {
+            System.out.printf("   savings: %s (short by %.2f)%n", ex.getMessage(), ex.getShortBy());
+        }
+        try {
+            ravi.withdraw(6_000);        // allowed: goes to -4000, inside the 5000 overdraft
+            System.out.println("   current: overdraft used, " + ravi);
+        } catch (InsufficientFundsException ex) {
+            System.out.println("   unexpected: " + ex.getMessage());
+        }
+
+        section("6. Interface: transfer through the Transferable contract");
+        Transferable source = ravi;
+        try {
+            ravi.deposit(10_000);
+            source.transferTo(asha, 3_000);
+            System.out.println("   after transfer: " + asha + " | " + ravi);
+            source.transferTo(asha, 100_000);
+        } catch (InsufficientFundsException ex) {
+            System.out.println("   transfer refused, nothing moved: " + ex.getMessage());
+        }
+
+        section("7. equals / hashCode / toString");
+        System.out.println("   asha.equals(asha): " + asha.equals(asha) + ", asha.equals(ravi): " + asha.equals(ravi));
+        System.out.printf("   bank total deposits: %.2f%n", bank.totalDeposits());
+    }
+
+    private static void section(String title) {
+        System.out.println();
+        System.out.println("== " + title);
     }
 }

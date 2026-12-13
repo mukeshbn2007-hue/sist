@@ -8,8 +8,8 @@
     <artifactId>oops-exercise</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>OOPs Exercise - Chennai Ride App</name>
-    <description>Java FSD Exercise - Object-Oriented Programming - Chennai Ride App</description>
+    <name>OOPs Exercise</name>
+    <description>Java FSD Exercise - Object-Oriented Programming (bank example)</description>
 
     <properties>
         <maven.compiler.source>1.8</maven.compiler.source>
